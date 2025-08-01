@@ -271,8 +271,7 @@ async def get_criminals(current_user: User = Depends(get_current_user)):
             if org:
                 org_name = org["nome"]
         
-        criminal_response = CriminalResponse(**criminal)
-        criminal_response.organizzazione_nome = org_name
+        criminal_response = CriminalResponse(**criminal, organizzazione_nome=org_name)
         response_criminals.append(criminal_response)
     
     return response_criminals
