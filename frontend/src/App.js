@@ -774,25 +774,25 @@ const OrganizationsTab = ({ organizations, onRefresh, onAdd, onEdit, onDelete })
   );
 };
 
-const TasksTab = ({ tasks, onRefresh, onAdd }) => (
+const TasksTab = ({ tasks, onRefresh, onAdd, onEdit, onDelete }) => (
   <div className="px-4 py-6">
     <div className="flex justify-between items-center mb-6">
       <h2 className="text-xl font-semibold">Gestione Task</h2>
       <button
-        onClick={onAdd}
+        onClick={() => onAdd()}
         className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium"
       >
         + Aggiungi Task
       </button>
     </div>
-    <KanbanBoard tasks={tasks} onUpdateTask={async (taskId, newStatus) => {
+    <TaskBoard tasks={tasks} onUpdateTask={async (taskId, newStatus) => {
       try {
-        await axios.put(`${API}/tasks/${taskId}`, { status: newStatus });
+        await axios.put(`${API}/tasks/${taskId}/status`, { status: newStatus });
         onRefresh();
       } catch (error) {
         console.error('Error updating task:', error);
       }
-    }} />
+    }} onEdit={onEdit} onDelete={onDelete} showActions={true} />
   </div>
 );
 
