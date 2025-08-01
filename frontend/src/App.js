@@ -140,6 +140,7 @@ const LoginPage = () => {
         </form>
         <div className="text-center text-sm text-gray-400">
           <p>Admin: username=admin, password=admin123</p>
+          <p>Super Admin: username=superadmin, password=super123</p>
         </div>
       </div>
     </div>
