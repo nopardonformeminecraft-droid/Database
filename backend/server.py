@@ -258,7 +258,36 @@ async def get_users(admin_user: User = Depends(get_admin_user)):
     return [UserResponse(**user) for user in users]
 
 @api_router.delete("/users/{user_id}")
-async def delete_user(user_id: str, admin_user: User = Depends(get_admin_user)):
+async def delete_user(user_id: str, current_user: User = Depends(get_current_user)):
+    # Get user to be deleted
+    user_to_delete = await db.users.find_one({"id": user_id})
+    if not user_to_delete:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user_to_delete_role = user_to_delete["role"]
+    
+    # Permission logic:
+    # - Super admin (*) can delete anyone
+    # - Admin can delete only users (not admin or super admin)
+    # - Users cannot delete anyone
+    
+    if current_user.role == UserRole.SUPERADMIN:
+        # Super admin can delete anyone
+        pass
+    elif current_user.role == UserRole.ADMIN:
+        # Admin can only delete users
+        if user_to_delete_role in [UserRole.ADMIN, UserRole.SUPERADMIN]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin cannot delete admin or super admin users"
+            )
+    else:
+        # Users cannot delete anyone
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Admin privileges required."
+        )
+    
     result = await db.users.delete_one({"id": user_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
