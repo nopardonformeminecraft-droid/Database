@@ -292,8 +292,7 @@ async def update_criminal(criminal_id: str, criminal_data: CriminalCreate, admin
         if org:
             org_name = org["nome"]
     
-    response = CriminalResponse(**updated_criminal)
-    response.organizzazione_nome = org_name
+    response = CriminalResponse(**updated_criminal, organizzazione_nome=org_name)
     return response
 
 @api_router.delete("/criminals/{criminal_id}")
