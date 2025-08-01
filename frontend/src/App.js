@@ -156,6 +156,7 @@ const AdminDashboard = () => {
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
   const [editItem, setEditItem] = useState(null);
+  const { logout } = useAuth();
 
   // Fetch data functions
   const fetchCriminals = async () => {
