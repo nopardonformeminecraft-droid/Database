@@ -256,8 +256,7 @@ async def create_criminal(criminal_data: CriminalCreate, admin_user: User = Depe
         if org:
             org_name = org["nome"]
     
-    response = CriminalResponse(**criminal.dict())
-    response.organizzazione_nome = org_name
+    response = CriminalResponse(**criminal.dict(), organizzazione_nome=org_name)
     return response
 
 @api_router.get("/criminals", response_model=List[CriminalResponse])
