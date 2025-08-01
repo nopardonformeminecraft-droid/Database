@@ -107,59 +107,74 @@ user_problem_statement: "Sistema di gestione database criminali con autenticazio
 backend:
   - task: "Authentication system with JWT"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented JWT authentication with bcrypt password hashing. Admin user auto-created."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: All authentication tests successful - admin login (admin/admin123), JWT token validation, role-based access control, and unauthorized access rejection all working correctly."
   - task: "Criminal database CRUD endpoints"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Created full CRUD for criminals with danger levels and organization links."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: All criminal CRUD operations working - create, read, update, delete. Danger level classification (pericoloso/non pericoloso) and organization linking functional. Fixed CriminalResponse model issues during testing."
   - task: "User management endpoints (admin only)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Admin can create, list, and delete users with role-based access."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: User management fully functional - admin can create/list/delete users, role-based access control prevents non-admin users from creating users, all authorization working correctly."
   - task: "Organization management endpoints"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "CRUD for criminal organizations with member linking."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: Organization management working perfectly - create, list, delete organizations. Criminal-organization linking functional with proper name resolution."
   - task: "Task board endpoints"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Kanban task management with status updates (todo, in_progress, completed)."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: Task board system fully operational - admin-only task creation, status updates (todo->in_progress->completed), task listing and deletion all working. Fixed Task model default status issue during testing."
 
 frontend:
   - task: "Authentication and login page"
