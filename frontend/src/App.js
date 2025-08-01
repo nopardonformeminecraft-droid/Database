@@ -1059,20 +1059,335 @@ const TaskModal = ({ onClose, onRefresh }) => {
   );
 };
 
-// Main Modal Component
-const Modal = ({ type, onClose, organizations, onRefresh }) => {
-  switch (type) {
-    case 'criminal':
-      return <CriminalModal onClose={onClose} organizations={organizations} onRefresh={onRefresh} />;
-    case 'user':
-      return <UserModal onClose={onClose} onRefresh={onRefresh} />;
-    case 'organization':
-      return <OrganizationModal onClose={onClose} onRefresh={onRefresh} />;
-    case 'task':
-      return <TaskModal onClose={onClose} onRefresh={onRefresh} />;
-    default:
-      return null;
-  }
+// Edit Modals
+const EditCriminalModal = ({ criminal, onClose, organizations, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    nome: criminal.nome,
+    crimini: criminal.crimini,
+    data_evento: new Date(criminal.data_evento).toISOString().split('T')[0],
+    caso_criminale: criminal.caso_criminale,
+    livello_pericolosita: criminal.livello_pericolosita,
+    organizzazione_id: criminal.organizzazione_id || ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        ...formData,
+        crimini: formData.crimini.filter(c => c.trim() !== ''),
+        data_evento: new Date(formData.data_evento).toISOString(),
+        organizzazione_id: formData.organizzazione_id || null
+      };
+      
+      await axios.put(`${API}/criminals/${criminal.id}`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error updating criminal:', error);
+      alert('Errore nella modifica del criminale');
+    }
+    setIsLoading(false);
+  };
+
+  const addCrimeField = () => {
+    setFormData({...formData, crimini: [...formData.crimini, '']});
+  };
+
+  const updateCrime = (index, value) => {
+    const newCrimini = [...formData.crimini];
+    newCrimini[index] = value;
+    setFormData({...formData, crimini: newCrimini});
+  };
+
+  const removeCrime = (index) => {
+    const newCrimini = formData.crimini.filter((_, i) => i !== index);
+    setFormData({...formData, crimini: newCrimini});
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-2xl w-full mx-4 max-h-96 overflow-y-auto">
+        <h3 className="text-lg font-semibold mb-4">Modifica Criminale</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Nome</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.nome}
+                onChange={(e) => setFormData({...formData, nome: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Caso Criminale</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.caso_criminale}
+                onChange={(e) => setFormData({...formData, caso_criminale: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Data Evento</label>
+              <input
+                type="date"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.data_evento}
+                onChange={(e) => setFormData({...formData, data_evento: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Livello Pericolosità</label>
+              <select
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.livello_pericolosita}
+                onChange={(e) => setFormData({...formData, livello_pericolosita: e.target.value})}
+              >
+                <option value="non_pericoloso">Non Pericoloso</option>
+                <option value="pericoloso">Pericoloso</option>
+              </select>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <label className="block text-sm font-medium mb-2">Organizzazione</label>
+            <select
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+              value={formData.organizzazione_id}
+              onChange={(e) => setFormData({...formData, organizzazione_id: e.target.value})}
+            >
+              <option value="">Nessuna Organizzazione</option>
+              {organizations.map(org => (
+                <option key={org.id} value={org.id}>{org.nome}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mt-4">
+            <label className="block text-sm font-medium mb-2">Crimini</label>
+            {formData.crimini.map((crimine, index) => (
+              <div key={index} className="flex gap-2 mb-2">
+                <input
+                  type="text"
+                  className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                  value={crimine}
+                  onChange={(e) => updateCrime(index, e.target.value)}
+                  placeholder="Nome del crimine"
+                />
+                {formData.crimini.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeCrime(index)}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-700 rounded-md"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={addCrimeField}
+              className="text-blue-400 hover:text-blue-300 text-sm"
+            >
+              + Aggiungi crimine
+            </button>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Aggiornamento...' : 'Aggiorna Criminale'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const EditOrganizationModal = ({ organization, onClose, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    nome: organization.nome,
+    descrizione: organization.descrizione || ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        nome: formData.nome,
+        descrizione: formData.descrizione || null
+      };
+      await axios.put(`${API}/organizations/${organization.id}`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error updating organization:', error);
+      alert('Errore nella modifica dell\'organizzazione');
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Modifica Organizzazione</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Nome Organizzazione</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.nome}
+                onChange={(e) => setFormData({...formData, nome: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Descrizione</label>
+              <textarea
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                rows="3"
+                value={formData.descrizione}
+                onChange={(e) => setFormData({...formData, descrizione: e.target.value})}
+                placeholder="Descrizione dell'organizzazione (opzionale)"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Aggiornamento...' : 'Aggiorna Organizzazione'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const EditTaskModal = ({ task, onClose, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    titolo: task.titolo,
+    descrizione: task.descrizione || '',
+    status: task.status
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        titolo: formData.titolo,
+        descrizione: formData.descrizione || null,
+        status: formData.status
+      };
+      await axios.put(`${API}/tasks/${task.id}`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error updating task:', error);
+      alert('Errore nella modifica del task');
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Modifica Task</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Titolo Task</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.titolo}
+                onChange={(e) => setFormData({...formData, titolo: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Descrizione</label>
+              <textarea
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                rows="3"
+                value={formData.descrizione}
+                onChange={(e) => setFormData({...formData, descrizione: e.target.value})}
+                placeholder="Descrizione del task (opzionale)"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Status</label>
+              <select
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.status}
+                onChange={(e) => setFormData({...formData, status: e.target.value})}
+              >
+                <option value="todo">Da fare</option>
+                <option value="in_progress">In corso</option>
+                <option value="completed">Completati</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Aggiornamento...' : 'Aggiorna Task'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 };
 
 // Main App Component
