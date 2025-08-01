@@ -555,12 +555,12 @@ const KanbanBoard = ({ tasks, onUpdateTask }) => {
 };
 
 // Placeholder components for tabs
-const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd }) => (
+const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd, onEdit, onDelete }) => (
   <div className="px-4 py-6">
     <div className="flex justify-between items-center mb-6">
       <h2 className="text-xl font-semibold">Gestione Criminali</h2>
       <button
-        onClick={onAdd}
+        onClick={() => onAdd()}
         className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium"
       >
         + Aggiungi Criminale
@@ -578,7 +578,7 @@ const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd }) => (
                 <p className="text-gray-400">Organizzazione: {criminal.organizzazione_nome}</p>
               )}
             </div>
-            <div className="text-right">
+            <div className="text-right flex flex-col gap-2">
               <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                 criminal.livello_pericolosita === 'pericoloso' 
                   ? 'bg-red-100 text-red-800'
@@ -586,6 +586,20 @@ const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd }) => (
               }`}>
                 {criminal.livello_pericolosita}
               </span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => onEdit(criminal)}
+                  className="bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs"
+                >
+                  ✏️ Modifica
+                </button>
+                <button
+                  onClick={() => onDelete(criminal.id)}
+                  className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded text-xs"
+                >
+                  🗑️ Elimina
+                </button>
+              </div>
             </div>
           </div>
           <div className="mt-4">
