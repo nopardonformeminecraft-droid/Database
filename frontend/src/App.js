@@ -302,6 +302,30 @@ const AdminDashboard = () => {
   );
 };
 
+// Main Modal Component
+const Modal = ({ type, item, onClose, organizations, onRefresh }) => {
+  const isEdit = !!item;
+  
+  switch (type) {
+    case 'criminal':
+      return isEdit ? 
+        <EditCriminalModal criminal={item} onClose={onClose} organizations={organizations} onRefresh={onRefresh} /> :
+        <CriminalModal onClose={onClose} organizations={organizations} onRefresh={onRefresh} />;
+    case 'user':
+      return <UserModal onClose={onClose} onRefresh={onRefresh} />;
+    case 'organization':
+      return isEdit ?
+        <EditOrganizationModal organization={item} onClose={onClose} onRefresh={onRefresh} /> :
+        <OrganizationModal onClose={onClose} onRefresh={onRefresh} />;
+    case 'task':
+      return isEdit ?
+        <EditTaskModal task={item} onClose={onClose} onRefresh={onRefresh} /> :
+        <TaskModal onClose={onClose} onRefresh={onRefresh} />;
+    default:
+      return null;
+  }
+};
+
 // User Dashboard
 const UserDashboard = () => {
   const [activeTab, setActiveTab] = useState('criminals');
