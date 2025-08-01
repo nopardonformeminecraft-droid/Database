@@ -241,11 +241,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Authentication system with JWT"
-    - "Criminal database CRUD endpoints"
-    - "User management endpoints (admin only)"
     - "Authentication and login page"
     - "Admin dashboard with role-based routing"
+    - "User dashboard with read-only access"
+    - "Criminal database display"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -253,3 +252,5 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Created complete criminal database management system with authentication, admin panel, user dashboard, and Kanban task board. Backend uses FastAPI with JWT auth, bcrypt hashing, and MongoDB. Default admin: username=admin, password=admin123. Ready for comprehensive testing."
+  - agent: "testing"
+    message: "✅ BACKEND TESTING COMPLETE: All 5 backend tasks tested and working perfectly! Fixed 2 minor model issues during testing (Task status default, CriminalResponse organizzazione_nome field). Authentication (JWT), Criminal CRUD, User Management, Organization Management, and Task Board all fully functional. 20/20 tests passed. Backend is production-ready."
