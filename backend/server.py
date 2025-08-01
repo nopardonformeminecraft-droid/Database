@@ -364,12 +364,39 @@ async def get_organizations(current_user: User = Depends(get_current_user)):
     organizations = await db.organizations.find().to_list(1000)
     return [Organization(**org) for org in organizations]
 
+@api_router.put("/organizations/{org_id}", response_model=Organization)
+async def update_organization(org_id: str, org_data: OrganizationCreate, admin_user: User = Depends(get_admin_user)):
+    org_dict = org_data.dict()
+    result = await db.organizations.update_one({"id": org_id}, {"$set": org_dict})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    
+    updated_org = await db.organizations.find_one({"id": org_id})
+    return Organization(**updated_org)
+
 @api_router.delete("/organizations/{org_id}")
 async def delete_organization(org_id: str, admin_user: User = Depends(get_admin_user)):
     result = await db.organizations.delete_one({"id": org_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Organization not found")
     return {"message": "Organization deleted successfully"}
+
+@api_router.get("/organizations/{org_id}/members", response_model=List[CriminalResponse])
+async def get_organization_members(org_id: str, current_user: User = Depends(get_current_user)):
+    # Get organization to verify it exists
+    org = await db.organizations.find_one({"id": org_id})
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    
+    # Get all criminals in this organization
+    criminals = await db.criminals.find({"organizzazione_id": org_id}).to_list(1000)
+    response_criminals = []
+    
+    for criminal in criminals:
+        criminal_response = CriminalResponse(**criminal, organizzazione_nome=org["nome"])
+        response_criminals.append(criminal_response)
+    
+    return response_criminals
 
 # Task management routes
 @api_router.post("/tasks", response_model=Task)
