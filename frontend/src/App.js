@@ -1578,7 +1578,7 @@ const AppContent = () => {
     return <LoginPage />;
   }
 
-  if (user?.role === 'admin') {
+  if (user?.role === 'admin' || user?.role === '*') {
     return <AdminDashboard />;
   }
 
