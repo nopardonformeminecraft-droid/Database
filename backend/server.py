@@ -37,18 +37,19 @@ api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
 # Enums
-class UserRole(str, Enum):
-    ADMIN = "admin"
-    USER = "user"
-
 class DangerLevel(str, Enum):
     PERICOLOSO = "pericoloso"
-    NON_PERICOLOSO = "non pericoloso"
+    NON_PERICOLOSO = "non_pericoloso"
 
 class TaskStatus(str, Enum):
     TODO = "todo"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
+
+class UserRole(str, Enum):
+    SUPERADMIN = "*"
+    ADMIN = "admin"
+    USER = "user"
 
 # Models
 class User(BaseModel):
