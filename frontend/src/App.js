@@ -483,7 +483,7 @@ const UserDashboard = () => {
 };
 
 // Kanban Board Component
-const KanbanBoard = ({ tasks, onUpdateTask }) => {
+const TaskBoard = ({ tasks, onUpdateTask, onEdit, onDelete, showActions = false }) => {
   const columns = [
     { id: 'todo', title: 'Da fare', status: 'todo' },
     { id: 'in_progress', title: 'In corso', status: 'in_progress' },
@@ -495,61 +495,80 @@ const KanbanBoard = ({ tasks, onUpdateTask }) => {
   };
 
   return (
-    <div className="px-4 py-6">
-      <h2 className="text-xl font-semibold mb-6">Task Board</h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {columns.map((column) => (
-          <div key={column.id} className="bg-gray-800 rounded-lg p-4">
-            <h3 className="font-semibold text-lg mb-4 text-center">{column.title}</h3>
-            <div className="space-y-3 min-h-32">
-              {getTasksByStatus(column.status).map((task) => (
-                <div
-                  key={task.id}
-                  className="bg-gray-700 p-3 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors"
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const draggedTaskId = e.dataTransfer.getData('text/plain');
-                    if (draggedTaskId !== task.id) {
-                      onUpdateTask(draggedTaskId, column.status);
-                    }
-                  }}
-                >
-                  <h4 className="font-medium">{task.titolo}</h4>
-                  {task.descrizione && (
-                    <p className="text-sm text-gray-400 mt-1">{task.descrizione}</p>
-                  )}
-                  <div className="flex justify-between mt-2">
-                    <span className="text-xs text-gray-500">
-                      {new Date(task.created_at).toLocaleDateString()}
-                    </span>
-                    <div className="flex space-x-1">
-                      {column.status !== 'todo' && (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {columns.map((column) => (
+        <div key={column.id} className="bg-gray-800 rounded-lg p-4">
+          <h3 className="font-semibold text-lg mb-4 text-center">{column.title}</h3>
+          <div className="space-y-3 min-h-32">
+            {getTasksByStatus(column.status).map((task) => (
+              <div
+                key={task.id}
+                className="bg-gray-700 p-3 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors"
+                draggable
+                onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const draggedTaskId = e.dataTransfer.getData('text/plain');
+                  if (draggedTaskId !== task.id) {
+                    onUpdateTask(draggedTaskId, column.status);
+                  }
+                }}
+              >
+                <h4 className="font-medium">{task.titolo}</h4>
+                {task.descrizione && (
+                  <p className="text-sm text-gray-400 mt-1">{task.descrizione}</p>
+                )}
+                <div className="flex justify-between mt-2">
+                  <span className="text-xs text-gray-500">
+                    {new Date(task.created_at).toLocaleDateString()}
+                  </span>
+                  <div className="flex space-x-1">
+                    {showActions && (
+                      <>
                         <button
-                          onClick={() => onUpdateTask(task.id, 'todo')}
-                          className="text-xs bg-yellow-600 hover:bg-yellow-700 px-2 py-1 rounded"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(task);
+                          }}
+                          className="text-xs bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded"
                         >
-                          ⬅️
+                          ✏️
                         </button>
-                      )}
-                      {column.status !== 'completed' && (
                         <button
-                          onClick={() => onUpdateTask(task.id, column.status === 'todo' ? 'in_progress' : 'completed')}
-                          className="text-xs bg-green-600 hover:bg-green-700 px-2 py-1 rounded"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDelete(task.id);
+                          }}
+                          className="text-xs bg-red-600 hover:bg-red-700 px-2 py-1 rounded"
                         >
-                          ➡️
+                          🗑️
                         </button>
-                      )}
-                    </div>
+                      </>
+                    )}
+                    {column.status !== 'todo' && (
+                      <button
+                        onClick={() => onUpdateTask(task.id, 'todo')}
+                        className="text-xs bg-yellow-600 hover:bg-yellow-700 px-2 py-1 rounded"
+                      >
+                        ⬅️
+                      </button>
+                    )}
+                    {column.status !== 'completed' && (
+                      <button
+                        onClick={() => onUpdateTask(task.id, column.status === 'todo' ? 'in_progress' : 'completed')}
+                        className="text-xs bg-green-600 hover:bg-green-700 px-2 py-1 rounded"
+                      >
+                        ➡️
+                      </button>
+                    )}
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 };
