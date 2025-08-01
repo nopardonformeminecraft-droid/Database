@@ -475,7 +475,10 @@ const UserDashboard = () => {
           </div>
         )}
         {activeTab === 'tasks' && (
-          <KanbanBoard tasks={tasks} onUpdateTask={updateTaskStatus} />
+          <div className="px-4 py-6">
+            <h2 className="text-xl font-semibold mb-6">Task Board</h2>
+            <TaskBoard tasks={tasks} onUpdateTask={updateTaskStatus} />
+          </div>
         )}
       </main>
     </div>
