@@ -878,6 +878,7 @@ const UserModal = ({ onClose, onRefresh }) => {
               >
                 <option value="user">User</option>
                 <option value="admin">Admin</option>
+                <option value="*">Super Admin (*)</option>
               </select>
             </div>
           </div>
