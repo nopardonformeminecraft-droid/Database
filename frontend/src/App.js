@@ -155,7 +155,7 @@ const AdminDashboard = () => {
   const [tasks, setTasks] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
-  const { logout } = useAuth();
+  const [editItem, setEditItem] = useState(null);
 
   // Fetch data functions
   const fetchCriminals = async () => {
@@ -201,9 +201,33 @@ const AdminDashboard = () => {
     fetchTasks();
   }, []);
 
-  const openModal = (type) => {
+  const openModal = (type, item = null) => {
     setModalType(type);
+    setEditItem(item);
     setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setEditItem(null);
+  };
+
+  const handleDelete = async (type, id) => {
+    if (!window.confirm('Sei sicuro di voler eliminare questo elemento?')) {
+      return;
+    }
+
+    try {
+      await axios.delete(`${API}/${type}/${id}`);
+      // Refresh appropriate data
+      if (type === 'criminals') fetchCriminals();
+      else if (type === 'users') fetchUsers();
+      else if (type === 'organizations') fetchOrganizations();
+      else if (type === 'tasks') fetchTasks();
+    } catch (error) {
+      console.error(`Error deleting ${type}:`, error);
+      alert(`Errore nell'eliminazione dell'elemento`);
+    }
   };
 
   return (
