@@ -655,23 +655,424 @@ const TasksTab = ({ tasks, onRefresh, onAdd }) => (
   </div>
 );
 
-// Modal Component (placeholder)
-const Modal = ({ type, onClose, organizations, onRefresh }) => (
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
-      <h3 className="text-lg font-semibold mb-4">Aggiungi {type}</h3>
-      <p className="text-gray-400">Modal per aggiungere {type} - Da implementare</p>
-      <div className="flex justify-end mt-6">
-        <button
-          onClick={onClose}
-          className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
-        >
-          Chiudi
-        </button>
+// Modal Components
+const CriminalModal = ({ onClose, organizations, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    nome: '',
+    crimini: [''],
+    data_evento: '',
+    caso_criminale: '',
+    livello_pericolosita: 'non_pericoloso',
+    organizzazione_id: ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        ...formData,
+        crimini: formData.crimini.filter(c => c.trim() !== ''),
+        data_evento: new Date(formData.data_evento).toISOString(),
+        organizzazione_id: formData.organizzazione_id || null
+      };
+      
+      await axios.post(`${API}/criminals`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error creating criminal:', error);
+      alert('Errore nella creazione del criminale');
+    }
+    setIsLoading(false);
+  };
+
+  const addCrimeField = () => {
+    setFormData({...formData, crimini: [...formData.crimini, '']});
+  };
+
+  const updateCrime = (index, value) => {
+    const newCrimini = [...formData.crimini];
+    newCrimini[index] = value;
+    setFormData({...formData, crimini: newCrimini});
+  };
+
+  const removeCrime = (index) => {
+    const newCrimini = formData.crimini.filter((_, i) => i !== index);
+    setFormData({...formData, crimini: newCrimini});
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-2xl w-full mx-4 max-h-96 overflow-y-auto">
+        <h3 className="text-lg font-semibold mb-4">Aggiungi Criminale</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Nome</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.nome}
+                onChange={(e) => setFormData({...formData, nome: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Caso Criminale</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.caso_criminale}
+                onChange={(e) => setFormData({...formData, caso_criminale: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Data Evento</label>
+              <input
+                type="date"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.data_evento}
+                onChange={(e) => setFormData({...formData, data_evento: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Livello Pericolosità</label>
+              <select
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.livello_pericolosita}
+                onChange={(e) => setFormData({...formData, livello_pericolosita: e.target.value})}
+              >
+                <option value="non_pericoloso">Non Pericoloso</option>
+                <option value="pericoloso">Pericoloso</option>
+              </select>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <label className="block text-sm font-medium mb-2">Organizzazione</label>
+            <select
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+              value={formData.organizzazione_id}
+              onChange={(e) => setFormData({...formData, organizzazione_id: e.target.value})}
+            >
+              <option value="">Nessuna Organizzazione</option>
+              {organizations.map(org => (
+                <option key={org.id} value={org.id}>{org.nome}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mt-4">
+            <label className="block text-sm font-medium mb-2">Crimini</label>
+            {formData.crimini.map((crimine, index) => (
+              <div key={index} className="flex gap-2 mb-2">
+                <input
+                  type="text"
+                  className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                  value={crimine}
+                  onChange={(e) => updateCrime(index, e.target.value)}
+                  placeholder="Nome del crimine"
+                />
+                {formData.crimini.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeCrime(index)}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-700 rounded-md"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={addCrimeField}
+              className="text-blue-400 hover:text-blue-300 text-sm"
+            >
+              + Aggiungi crimine
+            </button>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Creazione...' : 'Crea Criminale'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
-  </div>
-);
+  );
+};
+
+const UserModal = ({ onClose, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    username: '',
+    password: '',
+    role: 'user'
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      await axios.post(`${API}/users`, formData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error creating user:', error);
+      alert('Errore nella creazione dell\'utente');
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Aggiungi Utente</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Username</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.username}
+                onChange={(e) => setFormData({...formData, username: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Password</label>
+              <input
+                type="password"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.password}
+                onChange={(e) => setFormData({...formData, password: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Ruolo</label>
+              <select
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.role}
+                onChange={(e) => setFormData({...formData, role: e.target.value})}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Creazione...' : 'Crea Utente'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const OrganizationModal = ({ onClose, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    nome: '',
+    descrizione: ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        nome: formData.nome,
+        descrizione: formData.descrizione || null
+      };
+      await axios.post(`${API}/organizations`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error creating organization:', error);
+      alert('Errore nella creazione dell\'organizzazione');
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Aggiungi Organizzazione</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Nome Organizzazione</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.nome}
+                onChange={(e) => setFormData({...formData, nome: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Descrizione</label>
+              <textarea
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                rows="3"
+                value={formData.descrizione}
+                onChange={(e) => setFormData({...formData, descrizione: e.target.value})}
+                placeholder="Descrizione dell'organizzazione (opzionale)"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Creazione...' : 'Crea Organizzazione'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const TaskModal = ({ onClose, onRefresh }) => {
+  const [formData, setFormData] = useState({
+    titolo: '',
+    descrizione: '',
+    assegnato_a: ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const submitData = {
+        titolo: formData.titolo,
+        descrizione: formData.descrizione || null,
+        assegnato_a: formData.assegnato_a || null
+      };
+      await axios.post(`${API}/tasks`, submitData);
+      onRefresh();
+      onClose();
+    } catch (error) {
+      console.error('Error creating task:', error);
+      alert('Errore nella creazione del task');
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Aggiungi Task</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Titolo Task</label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                value={formData.titolo}
+                onChange={(e) => setFormData({...formData, titolo: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Descrizione</label>
+              <textarea
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white"
+                rows="3"
+                value={formData.descrizione}
+                onChange={(e) => setFormData({...formData, descrizione: e.target.value})}
+                placeholder="Descrizione del task (opzionale)"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50"
+            >
+              {isLoading ? 'Creazione...' : 'Crea Task'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Main Modal Component
+const Modal = ({ type, onClose, organizations, onRefresh }) => {
+  switch (type) {
+    case 'criminal':
+      return <CriminalModal onClose={onClose} organizations={organizations} onRefresh={onRefresh} />;
+    case 'user':
+      return <UserModal onClose={onClose} onRefresh={onRefresh} />;
+    case 'organization':
+      return <OrganizationModal onClose={onClose} onRefresh={onRefresh} />;
+    case 'task':
+      return <TaskModal onClose={onClose} onRefresh={onRefresh} />;
+    default:
+      return null;
+  }
+};
 
 // Main App Component
 function App() {
