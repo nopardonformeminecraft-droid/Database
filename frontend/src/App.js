@@ -1,54 +1,699 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect, createContext, useContext } from 'react';
+import './App.css';
+import axios from 'axios';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Auth Context
+const AuthContext = createContext();
+
+const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+
+  useEffect(() => {
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      fetchUserInfo();
+    }
+  }, [token]);
+
+  const fetchUserInfo = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/auth/me`);
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error fetching user info:', error);
+      logout();
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const login = async (username, password) => {
+    try {
+      const response = await axios.post(`${API}/auth/login`, { username, password });
+      const { access_token, user } = response.data;
+      
+      localStorage.setItem('token', access_token);
+      setToken(access_token);
+      setUser(user);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.response?.data?.detail || 'Login failed' };
+    }
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+    delete axios.defaults.headers.common['Authorization'];
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!token }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// Login Component
+const LoginPage = () => {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+
+    const result = await login(username, password);
+    if (!result.success) {
+      setError(result.error);
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="max-w-md w-full space-y-8 bg-gray-800 p-8 rounded-lg shadow-lg">
+        <div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
+            🚔 Sistema Database Criminali
+          </h2>
+          <p className="mt-2 text-center text-sm text-gray-400">
+            Accedi con le tue credenziali
+          </p>
+        </div>
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="username" className="sr-only">Username</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-600 placeholder-gray-500 text-white bg-gray-700 focus:outline-none focus:ring-red-500 focus:border-red-500 focus:z-10 sm:text-sm"
+              placeholder="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="sr-only">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-600 placeholder-gray-500 text-white bg-gray-700 focus:outline-none focus:ring-red-500 focus:border-red-500 focus:z-10 sm:text-sm"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && (
+            <div className="text-red-400 text-sm text-center">{error}</div>
+          )}
+          <div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+            >
+              {isLoading ? 'Accesso in corso...' : 'Accedi'}
+            </button>
+          </div>
+        </form>
+        <div className="text-center text-sm text-gray-400">
+          <p>Admin: username=admin, password=admin123</p>
+        </div>
+      </div>
     </div>
   );
 };
 
-function App() {
+// Admin Dashboard
+const AdminDashboard = () => {
+  const [activeTab, setActiveTab] = useState('criminals');
+  const [criminals, setCriminals] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [organizations, setOrganizations] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('');
+  const { logout } = useAuth();
+
+  // Fetch data functions
+  const fetchCriminals = async () => {
+    try {
+      const response = await axios.get(`${API}/criminals`);
+      setCriminals(response.data);
+    } catch (error) {
+      console.error('Error fetching criminals:', error);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const response = await axios.get(`${API}/users`);
+      setUsers(response.data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
+
+  const fetchOrganizations = async () => {
+    try {
+      const response = await axios.get(`${API}/organizations`);
+      setOrganizations(response.data);
+    } catch (error) {
+      console.error('Error fetching organizations:', error);
+    }
+  };
+
+  const fetchTasks = async () => {
+    try {
+      const response = await axios.get(`${API}/tasks`);
+      setTasks(response.data);
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchCriminals();
+    fetchUsers();
+    fetchOrganizations();
+    fetchTasks();
+  }, []);
+
+  const openModal = (type) => {
+    setModalType(type);
+    setShowModal(true);
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="min-h-screen bg-gray-900 text-white">
+      {/* Header */}
+      <header className="bg-gray-800 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center">
+              <h1 className="text-2xl font-bolt text-red-400">🚔 Pannello Amministratore</h1>
+            </div>
+            <button
+              onClick={logout}
+              className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation Tabs */}
+      <nav className="bg-gray-800 border-b border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex space-x-8">
+            {[
+              { id: 'criminals', label: '👤 Criminali', count: criminals.length },
+              { id: 'users', label: '👥 Utenti', count: users.length },
+              { id: 'organizations', label: '🏢 Organizzazioni', count: organizations.length },
+              { id: 'tasks', label: '📋 Task Board', count: tasks.length }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === tab.id
+                    ? 'border-red-500 text-red-400'
+                    : 'border-transparent text-gray-300 hover:text-white hover:border-gray-300'
+                }`}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Content */}
+      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        {activeTab === 'criminals' && (
+          <CriminalsTab 
+            criminals={criminals} 
+            organizations={organizations}
+            onRefresh={fetchCriminals}
+            onAdd={() => openModal('criminal')}
+          />
+        )}
+        {activeTab === 'users' && (
+          <UsersTab 
+            users={users} 
+            onRefresh={fetchUsers}
+            onAdd={() => openModal('user')}
+          />
+        )}
+        {activeTab === 'organizations' && (
+          <OrganizationsTab 
+            organizations={organizations} 
+            onRefresh={fetchOrganizations}
+            onAdd={() => openModal('organization')}
+          />
+        )}
+        {activeTab === 'tasks' && (
+          <TasksTab 
+            tasks={tasks} 
+            onRefresh={fetchTasks}
+            onAdd={() => openModal('task')}
+          />
+        )}
+      </main>
+
+      {/* Modal would go here */}
+      {showModal && (
+        <Modal 
+          type={modalType} 
+          onClose={() => setShowModal(false)}
+          organizations={organizations}
+          onRefresh={() => {
+            fetchCriminals();
+            fetchUsers();
+            fetchOrganizations();
+            fetchTasks();
+          }}
+        />
+      )}
     </div>
   );
+};
+
+// User Dashboard
+const UserDashboard = () => {
+  const [activeTab, setActiveTab] = useState('criminals');
+  const [criminals, setCriminals] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const { logout } = useAuth();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [criminalsRes, tasksRes] = await Promise.all([
+          axios.get(`${API}/criminals`),
+          axios.get(`${API}/tasks`)
+        ]);
+        setCriminals(criminalsRes.data);
+        setTasks(tasksRes.data);
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const updateTaskStatus = async (taskId, newStatus) => {
+    try {
+      await axios.put(`${API}/tasks/${taskId}`, { status: newStatus });
+      const response = await axios.get(`${API}/tasks`);
+      setTasks(response.data);
+    } catch (error) {
+      console.error('Error updating task:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-900 text-white">
+      {/* Header */}
+      <header className="bg-gray-800 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center">
+              <h1 className="text-2xl font-bolt text-blue-400">🕵️ Dashboard Utente</h1>
+            </div>
+            <button
+              onClick={logout}
+              className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="bg-gray-800 border-b border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex space-x-8">
+            <button
+              onClick={() => setActiveTab('criminals')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'criminals'
+                  ? 'border-blue-500 text-blue-400'
+                  : 'border-transparent text-gray-300 hover:text-white hover:border-gray-300'
+              }`}
+            >
+              📄 Database Criminali
+            </button>
+            <button
+              onClick={() => setActiveTab('tasks')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'tasks'
+                  ? 'border-blue-500 text-blue-400'
+                  : 'border-transparent text-gray-300 hover:text-white hover:border-gray-300'
+              }`}
+            >
+              📋 Task Board
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Content */}
+      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        {activeTab === 'criminals' && (
+          <div className="px-4 py-6">
+            <h2 className="text-xl font-semibold mb-4">Database Precedenti Penali</h2>
+            <div className="grid gap-4">
+              {criminals.map((criminal) => (
+                <div key={criminal.id} className="bg-gray-800 rounded-lg p-6 shadow-lg">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-white">{criminal.nome}</h3>
+                      <p className="text-gray-400 mt-1">Caso: {criminal.caso_criminale}</p>
+                      <p className="text-gray-400">Data: {new Date(criminal.data_evento).toLocaleDateString()}</p>
+                      {criminal.organizzazione_nome && (
+                        <p className="text-gray-400">Organizzazione: {criminal.organizzazione_nome}</p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        criminal.livello_pericolosita === 'pericoloso' 
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-green-100 text-green-800'
+                      }`}>
+                        {criminal.livello_pericolosita}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <h4 className="text-sm font-medium text-gray-300">Crimini:</h4>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {criminal.crimini.map((crimine, index) => (
+                        <span key={index} className="bg-gray-700 px-2 py-1 rounded text-sm">
+                          {crimine}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {activeTab === 'tasks' && (
+          <KanbanBoard tasks={tasks} onUpdateTask={updateTaskStatus} />
+        )}
+      </main>
+    </div>
+  );
+};
+
+// Kanban Board Component
+const KanbanBoard = ({ tasks, onUpdateTask }) => {
+  const columns = [
+    { id: 'todo', title: 'Da fare', status: 'todo' },
+    { id: 'in_progress', title: 'In corso', status: 'in_progress' },
+    { id: 'completed', title: 'Completati', status: 'completed' }
+  ];
+
+  const getTasksByStatus = (status) => {
+    return tasks.filter(task => task.status === status);
+  };
+
+  return (
+    <div className="px-4 py-6">
+      <h2 className="text-xl font-semibold mb-6">Task Board</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {columns.map((column) => (
+          <div key={column.id} className="bg-gray-800 rounded-lg p-4">
+            <h3 className="font-semibold text-lg mb-4 text-center">{column.title}</h3>
+            <div className="space-y-3 min-h-32">
+              {getTasksByStatus(column.status).map((task) => (
+                <div
+                  key={task.id}
+                  className="bg-gray-700 p-3 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors"
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const draggedTaskId = e.dataTransfer.getData('text/plain');
+                    if (draggedTaskId !== task.id) {
+                      onUpdateTask(draggedTaskId, column.status);
+                    }
+                  }}
+                >
+                  <h4 className="font-medium">{task.titolo}</h4>
+                  {task.descrizione && (
+                    <p className="text-sm text-gray-400 mt-1">{task.descrizione}</p>
+                  )}
+                  <div className="flex justify-between mt-2">
+                    <span className="text-xs text-gray-500">
+                      {new Date(task.created_at).toLocaleDateString()}
+                    </span>
+                    <div className="flex space-x-1">
+                      {column.status !== 'todo' && (
+                        <button
+                          onClick={() => onUpdateTask(task.id, 'todo')}
+                          className="text-xs bg-yellow-600 hover:bg-yellow-700 px-2 py-1 rounded"
+                        >
+                          ⬅️
+                        </button>
+                      )}
+                      {column.status !== 'completed' && (
+                        <button
+                          onClick={() => onUpdateTask(task.id, column.status === 'todo' ? 'in_progress' : 'completed')}
+                          className="text-xs bg-green-600 hover:bg-green-700 px-2 py-1 rounded"
+                        >
+                          ➡️
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Placeholder components for tabs
+const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd }) => (
+  <div className="px-4 py-6">
+    <div className="flex justify-between items-center mb-6">
+      <h2 className="text-xl font-semibold">Gestione Criminali</h2>
+      <button
+        onClick={onAdd}
+        className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md text-sm font-medium"
+      >
+        + Aggiungi Criminale
+      </button>
+    </div>
+    <div className="grid gap-4">
+      {criminals.map((criminal) => (
+        <div key={criminal.id} className="bg-gray-800 rounded-lg p-6 shadow-lg">
+          <div className="flex justify-between items-start">
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-white">{criminal.nome}</h3>
+              <p className="text-gray-400 mt-1">Caso: {criminal.caso_criminale}</p>
+              <p className="text-gray-400">Data: {new Date(criminal.data_evento).toLocaleDateString()}</p>
+              {criminal.organizzazione_nome && (
+                <p className="text-gray-400">Organizzazione: {criminal.organizzazione_nome}</p>
+              )}
+            </div>
+            <div className="text-right">
+              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                criminal.livello_pericolosita === 'pericoloso' 
+                  ? 'bg-red-100 text-red-800'
+                  : 'bg-green-100 text-green-800'
+              }`}>
+                {criminal.livello_pericolosita}
+              </span>
+            </div>
+          </div>
+          <div className="mt-4">
+            <h4 className="text-sm font-medium text-gray-300">Crimini:</h4>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {criminal.crimini.map((crimine, index) => (
+                <span key={index} className="bg-gray-700 px-2 py-1 rounded text-sm">
+                  {crimine}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const UsersTab = ({ users, onRefresh, onAdd }) => (
+  <div className="px-4 py-6">
+    <div className="flex justify-between items-center mb-6">
+      <h2 className="text-xl font-semibold">Gestione Utenti</h2>
+      <button
+        onClick={onAdd}
+        className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium"
+      >
+        + Aggiungi Utente
+      </button>
+    </div>
+    <div className="bg-gray-800 rounded-lg overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-700">
+        <thead className="bg-gray-700">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+              Username
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+              Ruolo
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+              Data Creazione
+            </th>
+          </tr>
+        </thead>
+        <tbody className="bg-gray-800 divide-y divide-gray-700">
+          {users.map((user) => (
+            <tr key={user.id}>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-white">
+                {user.username}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                  user.role === 'admin' 
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-blue-100 text-blue-800'
+                }`}>
+                  {user.role}
+                </span>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                {new Date(user.created_at).toLocaleDateString()}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+const OrganizationsTab = ({ organizations, onRefresh, onAdd }) => (
+  <div className="px-4 py-6">
+    <div className="flex justify-between items-center mb-6">
+      <h2 className="text-xl font-semibold">Gestione Organizzazioni</h2>
+      <button
+        onClick={onAdd}
+        className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm font-medium"
+      >
+        + Aggiungi Organizzazione
+      </button>
+    </div>
+    <div className="grid gap-4">
+      {organizations.map((org) => (
+        <div key={org.id} className="bg-gray-800 rounded-lg p-6 shadow-lg">
+          <h3 className="text-lg font-semibold text-white">{org.nome}</h3>
+          {org.descrizione && (
+            <p className="text-gray-400 mt-2">{org.descrizione}</p>
+          )}
+          <p className="text-sm text-gray-500 mt-2">
+            Creata: {new Date(org.created_at).toLocaleDateString()}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const TasksTab = ({ tasks, onRefresh, onAdd }) => (
+  <div className="px-4 py-6">
+    <div className="flex justify-between items-center mb-6">
+      <h2 className="text-xl font-semibold">Gestione Task</h2>
+      <button
+        onClick={onAdd}
+        className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium"
+      >
+        + Aggiungi Task
+      </button>
+    </div>
+    <KanbanBoard tasks={tasks} onUpdateTask={async (taskId, newStatus) => {
+      try {
+        await axios.put(`${API}/tasks/${taskId}`, { status: newStatus });
+        onRefresh();
+      } catch (error) {
+        console.error('Error updating task:', error);
+      }
+    }} />
+  </div>
+);
+
+// Modal Component (placeholder)
+const Modal = ({ type, onClose, organizations, onRefresh }) => (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full mx-4">
+      <h3 className="text-lg font-semibold mb-4">Aggiungi {type}</h3>
+      <p className="text-gray-400">Modal per aggiungere {type} - Da implementare</p>
+      <div className="flex justify-end mt-6">
+        <button
+          onClick={onClose}
+          className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+        >
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+// Main App Component
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
 }
+
+const AppContent = () => {
+  const { user, isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
+
+  if (user?.role === 'admin') {
+    return <AdminDashboard />;
+  }
+
+  return <UserDashboard />;
+};
 
 export default App;
