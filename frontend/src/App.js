@@ -685,32 +685,94 @@ const UsersTab = ({ users, onRefresh, onAdd, onDelete, currentUser }) => (
   </div>
 );
 
-const OrganizationsTab = ({ organizations, onRefresh, onAdd }) => (
-  <div className="px-4 py-6">
-    <div className="flex justify-between items-center mb-6">
-      <h2 className="text-xl font-semibold">Gestione Organizzazioni</h2>
-      <button
-        onClick={onAdd}
-        className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm font-medium"
-      >
-        + Aggiungi Organizzazione
-      </button>
+const OrganizationsTab = ({ organizations, onRefresh, onAdd, onEdit, onDelete }) => {
+  const [orgMembers, setOrgMembers] = useState({});
+
+  const fetchOrgMembers = async (orgId) => {
+    try {
+      const response = await axios.get(`${API}/organizations/${orgId}/members`);
+      setOrgMembers(prev => ({ ...prev, [orgId]: response.data }));
+    } catch (error) {
+      console.error('Error fetching organization members:', error);
+    }
+  };
+
+  useEffect(() => {
+    organizations.forEach(org => {
+      fetchOrgMembers(org.id);
+    });
+  }, [organizations]);
+
+  return (
+    <div className="px-4 py-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-semibold">Gestione Organizzazioni</h2>
+        <button
+          onClick={() => onAdd()}
+          className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm font-medium"
+        >
+          + Aggiungi Organizzazione
+        </button>
+      </div>
+      <div className="grid gap-4">
+        {organizations.map((org) => (
+          <div key={org.id} className="bg-gray-800 rounded-lg p-6 shadow-lg">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-white">{org.nome}</h3>
+                {org.descrizione && (
+                  <p className="text-gray-400 mt-2">{org.descrizione}</p>
+                )}
+                <p className="text-sm text-gray-500 mt-2">
+                  Creata: {new Date(org.created_at).toLocaleDateString()}
+                </p>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => onEdit(org)}
+                  className="bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs"
+                >
+                  ✏️ Modifica
+                </button>
+                <button
+                  onClick={() => onDelete(org.id)}
+                  className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded text-xs"
+                >
+                  🗑️ Elimina
+                </button>
+              </div>
+            </div>
+            
+            {/* Members section */}
+            <div className="mt-4 border-t border-gray-700 pt-4">
+              <h4 className="text-sm font-medium text-gray-300 mb-2">
+                Membri ({orgMembers[org.id]?.length || 0})
+              </h4>
+              {orgMembers[org.id] && orgMembers[org.id].length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {orgMembers[org.id].map((member) => (
+                    <div key={member.id} className="bg-gray-700 p-2 rounded text-sm">
+                      <span className="font-medium">{member.nome}</span>
+                      <span className={`ml-2 px-1 py-0.5 text-xs rounded ${
+                        member.livello_pericolosita === 'pericoloso' 
+                          ? 'bg-red-200 text-red-800'
+                          : 'bg-green-200 text-green-800'
+                      }`}>
+                        {member.livello_pericolosita}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 text-sm">Nessun membro associato</p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
-    <div className="grid gap-4">
-      {organizations.map((org) => (
-        <div key={org.id} className="bg-gray-800 rounded-lg p-6 shadow-lg">
-          <h3 className="text-lg font-semibold text-white">{org.nome}</h3>
-          {org.descrizione && (
-            <p className="text-gray-400 mt-2">{org.descrizione}</p>
-          )}
-          <p className="text-sm text-gray-500 mt-2">
-            Creata: {new Date(org.created_at).toLocaleDateString()}
-          </p>
-        </div>
-      ))}
-    </div>
-  </div>
-);
+  );
+};
 
 const TasksTab = ({ tasks, onRefresh, onAdd }) => (
   <div className="px-4 py-6">
