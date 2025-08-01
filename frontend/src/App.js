@@ -697,7 +697,7 @@ const OrganizationsTab = ({ organizations, onRefresh, onAdd, onEdit, onDelete })
     }
   };
 
-  useEffect(() => {
+  React.useEffect(() => {
     organizations.forEach(org => {
       fetchOrgMembers(org.id);
     });
