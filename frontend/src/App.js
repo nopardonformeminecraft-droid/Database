@@ -313,7 +313,8 @@ const AdminDashboard = () => {
       {showModal && (
         <Modal 
           type={modalType} 
-          onClose={() => setShowModal(false)}
+          item={editItem}
+          onClose={closeModal}
           organizations={organizations}
           onRefresh={() => {
             fetchCriminals();
