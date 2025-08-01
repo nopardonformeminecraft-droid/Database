@@ -284,6 +284,8 @@ const AdminDashboard = () => {
             organizations={organizations}
             onRefresh={fetchCriminals}
             onAdd={() => openModal('criminal')}
+            onEdit={(criminal) => openModal('criminal', criminal)}
+            onDelete={(id) => handleDelete('criminals', id)}
           />
         )}
         {activeTab === 'users' && (
@@ -291,6 +293,8 @@ const AdminDashboard = () => {
             users={users} 
             onRefresh={fetchUsers}
             onAdd={() => openModal('user')}
+            onDelete={(id) => handleDelete('users', id)}
+            currentUser={user}
           />
         )}
         {activeTab === 'organizations' && (
@@ -298,6 +302,8 @@ const AdminDashboard = () => {
             organizations={organizations} 
             onRefresh={fetchOrganizations}
             onAdd={() => openModal('organization')}
+            onEdit={(org) => openModal('organization', org)}
+            onDelete={(id) => handleDelete('organizations', id)}
           />
         )}
         {activeTab === 'tasks' && (
@@ -305,6 +311,8 @@ const AdminDashboard = () => {
             tasks={tasks} 
             onRefresh={fetchTasks}
             onAdd={() => openModal('task')}
+            onEdit={(task) => openModal('task', task)}
+            onDelete={(id) => handleDelete('tasks', id)}
           />
         )}
       </main>
