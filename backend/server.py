@@ -188,6 +188,18 @@ async def get_superadmin_user(current_user: User = Depends(get_current_user)):
 
 # Initialize admin user if not exists
 async def init_admin():
+    # Create super admin
+    superadmin_exists = await db.users.find_one({"role": "*"})
+    if not superadmin_exists:
+        superadmin_user = User(
+            username="superadmin",
+            password_hash=hash_password("super123"),
+            role=UserRole.SUPERADMIN
+        )
+        await db.users.insert_one(superadmin_user.dict())
+        logging.info("Super admin user created: username=superadmin, password=super123")
+    
+    # Create regular admin
     admin_exists = await db.users.find_one({"role": "admin"})
     if not admin_exists:
         admin_user = User(
