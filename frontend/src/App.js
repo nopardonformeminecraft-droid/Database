@@ -618,12 +618,12 @@ const CriminalsTab = ({ criminals, organizations, onRefresh, onAdd, onEdit, onDe
   </div>
 );
 
-const UsersTab = ({ users, onRefresh, onAdd }) => (
+const UsersTab = ({ users, onRefresh, onAdd, onDelete, currentUser }) => (
   <div className="px-4 py-6">
     <div className="flex justify-between items-center mb-6">
       <h2 className="text-xl font-semibold">Gestione Utenti</h2>
       <button
-        onClick={onAdd}
+        onClick={() => onAdd()}
         className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium"
       >
         + Aggiungi Utente
@@ -642,6 +642,9 @@ const UsersTab = ({ users, onRefresh, onAdd }) => (
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
               Data Creazione
             </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+              Azioni
+            </th>
           </tr>
         </thead>
         <tbody className="bg-gray-800 divide-y divide-gray-700">
@@ -652,15 +655,27 @@ const UsersTab = ({ users, onRefresh, onAdd }) => (
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                  user.role === 'admin' 
+                  user.role === '*' 
+                    ? 'bg-purple-100 text-purple-800'
+                    : user.role === 'admin' 
                     ? 'bg-red-100 text-red-800'
                     : 'bg-blue-100 text-blue-800'
                 }`}>
-                  {user.role}
+                  {user.role === '*' ? 'Super Admin' : user.role}
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
                 {new Date(user.created_at).toLocaleDateString()}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm">
+                {user.id !== currentUser?.id && (
+                  <button
+                    onClick={() => onDelete(user.id)}
+                    className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded text-xs text-white"
+                  >
+                    🗑️ Elimina
+                  </button>
+                )}
               </td>
             </tr>
           ))}
