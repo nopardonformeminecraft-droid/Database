@@ -333,7 +333,7 @@ async def create_task(task_data: TaskCreate, current_user: User = Depends(get_cu
             detail="Only admin can create tasks"
         )
     
-    task = Task(**task_data.dict(), created_by=current_user.id)
+    task = Task(**task_data.dict(), created_by=current_user.id, status=TaskStatus.TODO)
     await db.tasks.insert_one(task.dict())
     return task
 
