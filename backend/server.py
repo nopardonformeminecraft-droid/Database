@@ -416,7 +416,12 @@ async def get_tasks(current_user: User = Depends(get_current_user)):
     tasks = await db.tasks.find().to_list(1000)
     return [Task(**task) for task in tasks]
 
-@api_router.put("/tasks/{task_id}", response_model=Task)
+class TaskUpdateFull(BaseModel):
+    titolo: Optional[str] = None
+    descrizione: Optional[str] = None
+    status: Optional[TaskStatus] = None
+
+@api_router.put("/tasks/{task_id}/status", response_model=Task)
 async def update_task_status(task_id: str, task_update: TaskUpdate, current_user: User = Depends(get_current_user)):
     task_dict = {"status": task_update.status, "updated_at": datetime.utcnow()}
     result = await db.tasks.update_one({"id": task_id}, {"$set": task_dict})
@@ -426,8 +431,39 @@ async def update_task_status(task_id: str, task_update: TaskUpdate, current_user
     updated_task = await db.tasks.find_one({"id": task_id})
     return Task(**updated_task)
 
+@api_router.put("/tasks/{task_id}", response_model=Task)
+async def update_task(task_id: str, task_update: TaskUpdateFull, current_user: User = Depends(get_current_user)):
+    if current_user.role not in [UserRole.ADMIN, UserRole.SUPERADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admin can modify tasks"
+        )
+    
+    update_dict = {}
+    if task_update.titolo is not None:
+        update_dict["titolo"] = task_update.titolo
+    if task_update.descrizione is not None:
+        update_dict["descrizione"] = task_update.descrizione
+    if task_update.status is not None:
+        update_dict["status"] = task_update.status
+    
+    update_dict["updated_at"] = datetime.utcnow()
+    
+    result = await db.tasks.update_one({"id": task_id}, {"$set": update_dict})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    updated_task = await db.tasks.find_one({"id": task_id})
+    return Task(**updated_task)
+
 @api_router.delete("/tasks/{task_id}")
-async def delete_task(task_id: str, admin_user: User = Depends(get_admin_user)):
+async def delete_task(task_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role not in [UserRole.ADMIN, UserRole.SUPERADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admin can delete tasks"
+        )
+    
     result = await db.tasks.delete_one({"id": task_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Task not found")
